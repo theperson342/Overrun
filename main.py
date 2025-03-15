@@ -1,9 +1,12 @@
+from os import path
+
 import pygame
 import sys
 
-from settings import SCREEN_WIDTH, SCREEN_HEIGHT
+from settings import SCREEN_WIDTH, SCREEN_HEIGHT, TILE_SIZE
 from settings import FPS
 from sprites import Player, Wall
+from tile_map import Camera
 
 
 class Game:
@@ -12,17 +15,29 @@ class Game:
         self.display_surface = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
         pygame.display.set_caption('Top Down Shooter')
         self.clock = pygame.time.Clock()
+        pygame.key.set_repeat(50, 100)
+        self.load_data()
 
     'Loading images into game'
     def load_data(self):
-        pass
+        game_folder = path.dirname(__file__)
+        self.map_data = []
+
+        with open(path.join(game_folder, 'tile_map.txt'), 'rt') as f:
+            for line in f:
+                self.map_data.append(line)
+            print(self.map_data)
+
     'Initializing all variables and do all the setup for the game'
     def new(self):
         self.all_sprites = pygame.sprite.Group()
         self.walls = pygame.sprite.Group()
-        self.player = Player(self, 10, 10)
-        for x in range(10, 20):
-            Wall(self, x, 5)
+        for row, tiles in enumerate(self.map_data):
+            for col, tile in enumerate(tiles):
+                if tile == '1':
+                    Wall(self, col, row)
+                if tile == 'P':
+                    self.player = Player(self, col, row)
 
     def quit(self):
         pygame.quit()
@@ -37,14 +52,6 @@ class Game:
                 if event.key == pygame.K_ESCAPE:
                     self.running = False
                     self.quit()
-                if event.key == pygame.K_w:
-                    self.player.move(change_of_y=-1)
-                if event.key == pygame.K_a:
-                    self.player.move(change_of_x=-1)
-                if event.key == pygame.K_s:
-                    self.player.move(change_of_y=1)
-                if event.key == pygame.K_d:
-                    self.player.move(change_of_x=1)
 
     def show_start_screen(self):
         pass
@@ -53,11 +60,18 @@ class Game:
         pass
 
 
+    def draw_grid(self):
+        for x in range(0, SCREEN_WIDTH, TILE_SIZE):
+            pygame.draw.line(self.display_surface, (0, 0, 0), (x, 0), (x, SCREEN_HEIGHT))
+        for y in range(0, SCREEN_HEIGHT, TILE_SIZE):
+            pygame.draw.line(self.display_surface, (0, 0, 0), (0, y), (SCREEN_WIDTH, y))
+
     def update(self):
         self.all_sprites.update()
 
     def draw(self):
         self.display_surface.fill((57, 150, 82))
+        self.draw_grid()
         self.all_sprites.draw(self.display_surface)
         pygame.display.flip()
 
